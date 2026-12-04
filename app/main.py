@@ -30,6 +30,19 @@ app = FastAPI(
     version="1.0.0"
 )
 
+@app.get("/", include_in_schema=False)
+def google_site_verification():
+    return HTMLResponse(
+        """<!doctype html>
+<html>
+<head>
+<meta name="google-site-verification" content="dkmK3pI4aESIM80rxqg6c7tNIOMQZl6uEwwF6NgTwzQ" />
+<title>NewsTrack</title>
+</head>
+<body>NewsTrack API</body>
+</html>"""
+    )
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
