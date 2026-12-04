@@ -1,37 +1,55 @@
 import os
-import smtplib
-from email.message import EmailMessage
 from urllib.parse import urlencode
-from email.utils import formataddr
 
+import requests
 from dotenv import load_dotenv
 
 load_dotenv()
 
 
+def _send_email(to_email: str, subject: str, body: str) -> None:
+    script_url = os.getenv("GOOGLE_APPS_SCRIPT_URL")
+    mailer_secret = os.getenv("MAILER_SECRET")
+
+    if not script_url or not mailer_secret:
+        raise RuntimeError(
+            "GOOGLE_APPS_SCRIPT_URL veya MAILER_SECRET .env dosyasında eksik."
+        )
+
+    try:
+        response = requests.post(
+            script_url,
+            json={
+                "secret": mailer_secret,
+                "to": to_email,
+                "subject": subject,
+                "body": body,
+            },
+            timeout=30,
+        )
+        response.raise_for_status()
+        result = response.json()
+    except requests.RequestException as exc:
+        raise RuntimeError("E-posta gönderme servisine ulaşılamadı.") from exc
+    except ValueError as exc:
+        raise RuntimeError("E-posta servisinden geçersiz yanıt alındı.") from exc
+
+    if not result.get("ok"):
+        raise RuntimeError(result.get("error", "E-posta gönderilemedi."))
+
+
 def send_verification_email(to_email: str, token: str) -> None:
-    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com")
-    smtp_port = int(os.getenv("SMTP_PORT", "587"))
-    smtp_user = os.getenv("SMTP_USER")
-    smtp_app_password = os.getenv("SMTP_APP_PASSWORD", "").replace(" ", "")
     backend_base_url = os.getenv(
         "BACKEND_BASE_URL",
         "http://127.0.0.1:8000",
     ).rstrip("/")
-
-    if not smtp_user or not smtp_app_password:
-        raise RuntimeError("E-posta gönderim ayarları .env dosyasında eksik.")
 
     query = urlencode({"token": token})
     verification_url = (
         f"{backend_base_url}/api/auth/verify-email?{query}"
     )
 
-    message = EmailMessage()
-    message["Subject"] = "NewsTrack e-posta doğrulaması"
-    message["From"] = formataddr(("NewsTrack", smtp_user))
-    message["To"] = to_email
-    message.set_content(
+    body = (
         "Merhaba,\n\n"
         "NewsTrack hesabını doğrulamak için bu bağlantıyı aç:\n"
         f"{verification_url}\n\n"
@@ -39,34 +57,23 @@ def send_verification_email(to_email: str, token: str) -> None:
         "Bu kaydı sen yapmadıysan bu e-postayı yok sayabilirsin."
     )
 
-    with smtplib.SMTP(smtp_host, smtp_port, timeout=20) as server:
-        server.ehlo()
-        server.starttls()
-        server.ehlo()
-        server.login(smtp_user, smtp_app_password)
-        server.send_message(message)
+    _send_email(
+        to_email,
+        "NewsTrack e-posta doğrulaması",
+        body,
+    )
+
 
 def send_password_reset_email(to_email: str, token: str) -> None:
-    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com")
-    smtp_port = int(os.getenv("SMTP_PORT", "587"))
-    smtp_user = os.getenv("SMTP_USER")
-    smtp_app_password = os.getenv("SMTP_APP_PASSWORD", "").replace(" ", "")
     frontend_url = os.getenv(
         "FRONTEND_URL",
         "http://localhost:5173",
     ).rstrip("/")
 
-    if not smtp_user or not smtp_app_password:
-        raise RuntimeError("E-posta gönderim ayarları .env dosyasında eksik.")
-
     query = urlencode({"token": token})
     reset_url = f"{frontend_url}/#reset-password?{query}"
 
-    message = EmailMessage()
-    message["Subject"] = "NewsTrack şifre sıfırlama"
-    message["From"] = formataddr(("NewsTrack", smtp_user))
-    message["To"] = to_email
-    message.set_content(
+    body = (
         "Merhaba,\n\n"
         "NewsTrack hesabının şifresini yenilemek için bu bağlantıyı aç:\n"
         f"{reset_url}\n\n"
@@ -74,9 +81,8 @@ def send_password_reset_email(to_email: str, token: str) -> None:
         "Bu isteği sen yapmadıysan bu e-postayı yok sayabilirsin."
     )
 
-    with smtplib.SMTP(smtp_host, smtp_port, timeout=20) as server:
-        server.ehlo()
-        server.starttls()
-        server.ehlo()
-        server.login(smtp_user, smtp_app_password)
-        server.send_message(message)
+    _send_email(
+        to_email,
+        "NewsTrack şifre sıfırlama",
+        body,
+    )
