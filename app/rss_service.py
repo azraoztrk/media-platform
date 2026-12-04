@@ -1,4 +1,5 @@
 import feedparser
+import os
 import requests
 from urllib.parse import urlparse
 from bs4 import BeautifulSoup
@@ -24,6 +25,9 @@ def classify_title_with_ai(title: str) -> str | None:
     global _category_classifier, _category_classifier_attempted
 
     if not title:
+        return None
+
+    if os.getenv("AI_CLASSIFIER_ENABLED", "true").lower() != "true":
         return None
 
     if not _category_classifier_attempted:

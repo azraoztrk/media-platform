@@ -27,6 +27,19 @@ type AdminUser = {
 
 import './App.css'
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL?.replace(/\/$/, '') ||
+  'http://127.0.0.1:8000'
+
+function apiFetch(input: RequestInfo | URL, init?: RequestInit) {
+  const url =
+    typeof input === 'string'
+      ? input.replace('http://127.0.0.1:8000', API_BASE_URL)
+      : input
+
+  return fetch(url, init)
+}
+
 const categories = [
   'Gündem',
   'Teknoloji',
@@ -97,7 +110,7 @@ function AuthPage({ mode, onLogin }: AuthPageProps) {
         ? 'http://127.0.0.1:8000/api/auth/login'
         : 'http://127.0.0.1:8000/api/auth/register'
 
-      const response = await fetch(endpoint, {
+      const response = await apiFetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -320,7 +333,7 @@ function ForgotPasswordPage() {
     setIsLoading(true)
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         'http://127.0.0.1:8000/api/auth/forgot-password',
         {
           method: 'POST',
@@ -406,7 +419,7 @@ function ResetPasswordPage({ token }: { token: string }) {
     setIsLoading(true)
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         'http://127.0.0.1:8000/api/auth/reset-password',
         {
           method: 'POST',
@@ -640,7 +653,7 @@ function CollectionPicker({ articleId }: { articleId: string }) {
     setIsLoading(true)
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/collections', {
+      const response = await apiFetch('http://127.0.0.1:8000/api/collections', {
         headers: { Authorization: `Bearer ${token}` },
       })
       if (!response.ok) throw new Error('Koleksiyonlar yüklenemedi.')
@@ -658,7 +671,7 @@ function CollectionPicker({ articleId }: { articleId: string }) {
 
     setError('')
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `http://127.0.0.1:8000/api/collections/${collection.id}/articles`,
         {
           method: 'POST',
@@ -752,7 +765,7 @@ function FavoritesPage() {
 
       try {
         while (true) {
-          const response = await fetch(
+          const response = await apiFetch(
             `http://127.0.0.1:8000/api/articles?limit=${pageSize}&offset=${offset}`,
             {
               headers: token
@@ -926,7 +939,7 @@ function CollectionsPage() {
       const token = localStorage.getItem('mediaSpaceToken')
 
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           'http://127.0.0.1:8000/api/collections',
           {
             headers: token
@@ -959,7 +972,7 @@ function CollectionsPage() {
     if (!trimmedName) return
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/collections', {
+      const response = await apiFetch('http://127.0.0.1:8000/api/collections', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -987,7 +1000,7 @@ function CollectionsPage() {
     const token = localStorage.getItem('mediaSpaceToken')
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `http://127.0.0.1:8000/api/collections/${collection.id}`,
         {
           method: 'PATCH',
@@ -1022,7 +1035,7 @@ function CollectionsPage() {
     const token = localStorage.getItem('mediaSpaceToken')
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `http://127.0.0.1:8000/api/collections/${collection.id}`,
         {
           method: 'DELETE',
@@ -1122,7 +1135,7 @@ function CollectionDetailPage({
       const token = localStorage.getItem('mediaSpaceToken')
 
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `http://127.0.0.1:8000/api/collections/${collectionId}`,
           {
             headers: token
@@ -1151,7 +1164,7 @@ function CollectionDetailPage({
     const token = localStorage.getItem('mediaSpaceToken')
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `http://127.0.0.1:8000/api/collections/${collectionId}/articles/${articleId}`,
         {
           method: 'DELETE',
@@ -1286,7 +1299,7 @@ function ArticleDetail({
       const token = localStorage.getItem('mediaSpaceToken')
 
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `http://127.0.0.1:8000/api/articles/${articleId}`,
           {
             headers: token
@@ -1465,7 +1478,7 @@ function AccountPage({ onDeleted }: { onDeleted: () => void }) {
       const token = localStorage.getItem('mediaSpaceToken')
 
       try {
-        const response = await fetch('http://127.0.0.1:8000/api/auth/me', {
+        const response = await apiFetch('http://127.0.0.1:8000/api/auth/me', {
           headers: token
             ? { Authorization: `Bearer ${token}` }
             : {},
@@ -1516,7 +1529,7 @@ function AccountPage({ onDeleted }: { onDeleted: () => void }) {
     setError('')
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/auth/me', {
+      const response = await apiFetch('http://127.0.0.1:8000/api/auth/me', {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
@@ -1622,7 +1635,7 @@ function AdminUsersPage() {
     const token = localStorage.getItem('mediaSpaceToken')
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/admin/users', {
+      const response = await apiFetch('http://127.0.0.1:8000/api/admin/users', {
         headers: token
           ? { Authorization: `Bearer ${token}` }
           : {},
@@ -1669,7 +1682,7 @@ function AdminUsersPage() {
     setError('')
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `http://127.0.0.1:8000/api/admin/users/${user.id}/role`,
         {
           method: 'PATCH',
@@ -1708,7 +1721,7 @@ function AdminUsersPage() {
     setError('')
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `http://127.0.0.1:8000/api/admin/users/${user.id}`,
         {
           method: 'DELETE',
@@ -1829,7 +1842,7 @@ function EditorialDashboard({ userRole }: EditorialDashboardProps) {
     const token = localStorage.getItem('mediaSpaceToken')
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         'http://127.0.0.1:8000/api/articles?limit=100&offset=0',
         {
           headers: token
@@ -1873,7 +1886,7 @@ function EditorialDashboard({ userRole }: EditorialDashboardProps) {
     const isEditing = editingArticleId !== null
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         isEditing
           ? `http://127.0.0.1:8000/api/articles/${editingArticleId}`
           : 'http://127.0.0.1:8000/api/articles',
@@ -1911,7 +1924,7 @@ function EditorialDashboard({ userRole }: EditorialDashboardProps) {
     setMessage('')
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `http://127.0.0.1:8000/api/articles/${article.id}/status?is_active=${!article.is_active}`,
         {
           method: 'PATCH',
@@ -1942,7 +1955,7 @@ function EditorialDashboard({ userRole }: EditorialDashboardProps) {
     setMessage('')
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `http://127.0.0.1:8000/api/articles/${article.id}`,
         {
           method: 'DELETE',
@@ -1969,7 +1982,7 @@ function EditorialDashboard({ userRole }: EditorialDashboardProps) {
     setMessage('RSS haberleri içe aktarılıyor...')
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/rss/import', {
+      const response = await apiFetch('http://127.0.0.1:8000/api/rss/import', {
         method: 'POST',
         headers: token
           ? { Authorization: `Bearer ${token}` }
@@ -2145,7 +2158,7 @@ function App() {
       }
 
       try {
-        const response = await fetch('http://127.0.0.1:8000/api/auth/me', {
+        const response = await apiFetch('http://127.0.0.1:8000/api/auth/me', {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -2200,7 +2213,7 @@ function App() {
       params.set('limit', String(pageSize + 1))
       params.set('offset', String(articlePage * pageSize))
 
-      const response = await fetch(
+      const response = await apiFetch(
        `http://127.0.0.1:8000/api/articles?${params.toString()}`,       {
           headers: token
             ? {
@@ -2259,7 +2272,7 @@ function App() {
 
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `http://127.0.0.1:8000/api/articles?search=${encodeURIComponent(query)}&limit=5`
         )
 
