@@ -11,7 +11,7 @@ load_dotenv()
 DATABASE_URL = os.getenv("DATABASE_URL") 
 
 #SQLAlchemy ile veritabanı bağlantı motorunu oluşturur.
-engine = create_engine(DATABASE_URL) 
+engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=300) 
 
 #Veritabanında sorgu ve veri işlemleri yapmak için oturum üretir.
 SessionLocal = sessionmaker(
