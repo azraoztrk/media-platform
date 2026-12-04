@@ -18,9 +18,9 @@ from app.email_service import (
     send_verification_email,
     send_password_reset_email,
 )
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from app.models import Article as ArticleModel, User as UserModel, Collection as CollectionModel, CollectionArticle as CollectionArticleModel     #UserModel, veritabanındaki kullanıcı tablosuna erişmemizi sağlar.
-from fastapi import FastAPI, Depends, HTTPException, Query                    #HTTPException, örneğin aynı e-posta adresiyle tekrar kayıt yapılmasını uygun bir HTTP hata koduyla bildirmemizi sağlar.
+from fastapi import FastAPI, Depends, HTTPException, Query, Request                    #HTTPException, örneğin aynı e-posta adresiyle tekrar kayıt yapılmasını uygun bir HTTP hata koduyla bildirmemizi sağlar.
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field                                  #Field, parola için minimum uzunluk belirlememizi sağlar.
 
@@ -29,6 +29,27 @@ app = FastAPI(
     description="Media content management and tracking platform",
     version="1.0.0"
 )
+
+AUTH_ENABLED = os.getenv("AUTH_ENABLED", "true").strip().lower() == "true"
+
+AUTH_PAUSED_PATHS = {
+    "/api/auth/register",
+    "/api/auth/login",
+    "/api/auth/verify-email",
+    "/api/auth/forgot-password",
+    "/api/auth/reset-password",
+}
+
+@app.middleware("http")
+async def pause_auth_routes(request: Request, call_next):
+    if not AUTH_ENABLED and request.url.path in AUTH_PAUSED_PATHS:
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Hesap işlemleri geçici olarak durduruldu."},
+        )
+
+    return await call_next(request)
+
 
 @app.get("/", include_in_schema=False)
 def google_site_verification():
